@@ -135,7 +135,6 @@ class _MiniGamePageState extends State<MiniGamePage> {
       }
 
       setState(() {
-        // Increase speed for every 1 score point to make the game progressively harder.
         final speed = min(10 + _score * 1.0, 30.0);
         _obstacleY += speed;
         if (_obstacleY > _roadHeight) {
@@ -192,83 +191,78 @@ class _MiniGamePageState extends State<MiniGamePage> {
     _isRewardDialogOpen = true;
     final discount = _random.nextInt(14) + 2;
     final voucherCode = 'MARENT-$discount-${1000 + _random.nextInt(9000)}';
+    var saveFailed = false;
+
     try {
       await VoucherService.saveVoucher(
         code: voucherCode,
         discountPercent: discount,
       );
-
-      if (!mounted) {
-        return;
-      }
-
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) {
-          return AlertDialog(
-            title: const Text('Game Selesai'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Skor kamu: $_score'),
-                const SizedBox(height: 8),
-                const Text('Selamat! Kamu dapat voucher acak:'),
-                const SizedBox(height: 6),
-                Text(
-                  '$discount% OFF',
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1F6FEB),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                SelectableText(
-                  voucherCode,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Voucher juga langsung tersimpan dan bisa dipilih di halaman pembayaran.',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF5A6570)),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                  _startGame();
-                },
-                child: const Text('Main Lagi'),
-              ),
-              ElevatedButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Tutup'),
-              ),
-            ],
-          );
-        },
-      );
     } catch (e, stackTrace) {
       print('Error saving voucher: $e');
       print('Stack trace: $stackTrace');
-      if (!mounted) {
-        return;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Kendala: ${e.toString()}\nCoba lagi atau hubungi support.',
-          ),
-          duration: const Duration(seconds: 4),
-        ),
-      );
-    } finally {
-      _isRewardDialogOpen = false;
+      saveFailed = true;
     }
+
+    if (!mounted) {
+      _isRewardDialogOpen = false;
+      return;
+    }
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Game Selesai'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Skor kamu: $_score'),
+              const SizedBox(height: 8),
+              const Text('Selamat! Kamu dapat voucher acak:'),
+              const SizedBox(height: 6),
+              Text(
+                '$discount% OFF',
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF1F6FEB),
+                ),
+              ),
+              const SizedBox(height: 6),
+              SelectableText(
+                voucherCode,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                saveFailed
+                    ? 'Voucher tampil di sini, tetapi penyimpanan lokal sedang bermasalah. Coba buka halaman pembayaran atau main lagi setelah aplikasi direstart.'
+                    : 'Voucher juga langsung tersimpan dan bisa dipilih di halaman pembayaran.',
+                style: const TextStyle(fontSize: 12, color: Color(0xFF5A6570)),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                _startGame();
+              },
+              child: const Text('Main Lagi'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Tutup'),
+            ),
+          ],
+        );
+      },
+    );
+
+    _isRewardDialogOpen = false;
   }
 
   double _laneToX(int lane) {

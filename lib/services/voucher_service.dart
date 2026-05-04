@@ -40,18 +40,23 @@ class VoucherService {
         return [];
       }
 
-      return decoded
-          .whereType<Map>()
-          .map(
-            (e) => {
-              'code': e['code']?.toString() ?? '',
-              'discountPercent':
-                  int.tryParse(e['discountPercent'].toString()) ?? 0,
-              'isUsed': e['isUsed'] == true,
-              'createdAt': e['createdAt']?.toString() ?? '',
-            },
-          )
-          .toList();
+      final vouchers = <Map<String, dynamic>>[];
+      for (final item in decoded) {
+        if (item is! Map) {
+          continue;
+        }
+
+        final voucher = Map<String, dynamic>.from(item as Map);
+        vouchers.add({
+          'code': voucher['code']?.toString() ?? '',
+          'discountPercent':
+              int.tryParse(voucher['discountPercent'].toString()) ?? 0,
+          'isUsed': voucher['isUsed'] == true,
+          'createdAt': voucher['createdAt']?.toString() ?? '',
+        });
+      }
+
+      return vouchers;
     } catch (e) {
       print('VoucherService.getVouchers error: $e');
       return [];

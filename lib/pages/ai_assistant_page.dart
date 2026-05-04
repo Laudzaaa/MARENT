@@ -115,7 +115,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
         '- Cek ban dan rem sebelum berangkat agar aman dan efisien.';
   }
 
-  Map<String, Object> _pickVehicle(
+  Map<String, dynamic> _pickVehicle(
     int budget,
     int passengers,
     String fuel,
